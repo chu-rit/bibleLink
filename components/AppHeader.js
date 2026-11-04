@@ -6,9 +6,9 @@ import { useWindowDimensions } from 'react-native';
 
 const LOGO_IMAGE = require('../assets/LOGO.png');
 
-export default function AppHeader({ onBack, onSettings, onHelp, onRotate, onSearch }) {
+export default function AppHeader({ onBack, onSettings, onHelp, onRotate, onSearch, portrait = false }) {
   const uiScale = useUiScale();
-  const contentMaxWidth = useContentMaxWidth();
+  const contentMaxWidth = useContentMaxWidth({ portrait });
   const { width: windowWidth } = useWindowDimensions();
   const iconSize = (n) => Math.round(n * uiScale);
   const buttonSize = { minWidth: iconSize(36), minHeight: iconSize(36), padding: iconSize(6), borderRadius: iconSize(10) };

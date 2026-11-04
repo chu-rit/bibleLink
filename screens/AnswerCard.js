@@ -5,6 +5,7 @@ import {
   Keyboard,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -37,6 +38,8 @@ function AnswerCard({
   inputRef,
   crossSlots,
   onToggleDirection,
+  scrollableClue = false,
+  maxHeight,
 }) {
   const uiScale = useUiScale();
   const sf = (n) => scaleFont(n, uiScale);
@@ -53,7 +56,7 @@ function AnswerCard({
   }
 
   return (
-    <View style={styles.answerCard}>
+    <View style={[styles.answerCard, maxHeight !== undefined && { maxHeight }]}>
       <View style={styles.selectedHeader}>
         <View style={styles.selectedHeaderLeft}>
           <Text style={[styles.selectedDirection, { fontSize: sf(12) }]}>{slot.direction === 'across' ? '가로' : '세로'} {slot.number}번</Text>
@@ -96,7 +99,13 @@ function AnswerCard({
           {answers[selectedSlot] && <Text style={[styles.check, { fontSize: sf(11) }]}>완료</Text>}
         </View>
       </View>
-      <Text style={[styles.clue, { fontSize: sf(14), lineHeight: Math.round(18 * (1 + (uiScale - 1) * 0.5)) }]}>{clue}</Text>
+      {scrollableClue ? (
+        <ScrollView style={styles.clueScroll} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+          <Text style={[styles.clue, { fontSize: sf(14), lineHeight: Math.round(18 * (1 + (uiScale - 1) * 0.5)) }]}>{clue}</Text>
+        </ScrollView>
+      ) : (
+        <Text style={[styles.clue, { fontSize: sf(14), lineHeight: Math.round(18 * (1 + (uiScale - 1) * 0.5)) }]}>{clue}</Text>
+      )}
       <View style={styles.actionRow}>
         <Animated.View
           style={[
@@ -201,6 +210,7 @@ const styles = StyleSheet.create({
   selectedDirection: { color: '#7a6450', fontSize: 12, fontWeight: '800' },
   check: { color: '#3c9a72', fontSize: 11, fontWeight: '800', marginLeft: 8 },
   clue: { color: '#5a4a35', fontSize: 14, lineHeight: 18, fontWeight: '700' },
+  clueScroll: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   answerInputWrap: { flex: 1, position: 'relative' },
   answerInput: { borderWidth: 1, borderColor: '#d8cdb8', borderRadius: 12, paddingHorizontal: 12, height: 42, color: '#3a2e1f', fontSize: 16, backgroundColor: '#fdfbf6' },

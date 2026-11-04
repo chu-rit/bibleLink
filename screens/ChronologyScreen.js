@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ImageBackground, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { lockOrientation } from '../utils/orientation';
+import { followsSystemOrientation, lockOrientation } from '../utils/orientation';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -54,7 +54,8 @@ export default function ChronologyScreen({ onBack }) {
   const { width: windowW, height: windowH } = useWindowDimensions();
   const sidePad = Math.max(0, (windowW - contentMaxWidth) / 2);
   // 타임라인 요소는 레이아웃 수치와 함께 스케일 — 텍스트 폭 추정도 같은 배율로 맞춘다
-  const tScale = uiScale;
+  // 태블릿 배율은 최대 1.2로 제한 — 1.5배는 화면 대비 요소가 과도하게 커진다
+  const tScale = Math.min(uiScale, 1.2);
   const axisMargin = Math.round(AXIS_MARGIN * tScale);
   const eventRowH = Math.round(EVENT_ROW_HEIGHT * tScale);
   const periodLaneH = Math.round(PERIOD_LANE_HEIGHT * tScale);
@@ -212,9 +213,9 @@ export default function ChronologyScreen({ onBack }) {
     .onEnd((e) => applyGauge(Math.round(Math.min(Math.max(e.x / gaugeW, 0), 1) * (gaugeStops.length - 1)))), [width, gaugeW, gaugeStops]);
   const zoomGesture = useMemo(() => Gesture.Exclusive(zoomGaugePan, zoomGaugeTap), [zoomGaugePan, zoomGaugeTap]);
   const axisY = Math.round(height * 0.5);
-  const laneCap = Math.round(10 * tScale);
-  const maxEventLanes = Math.min(laneCap, Math.max(2, Math.floor((axisY - axisMargin) / eventRowH)));
-  const maxPeriodLanes = Math.min(laneCap, Math.max(1, Math.floor((height - axisY - axisLabelH - axisMargin - gaugeReserve) / periodLaneH)));
+  // 위/아래 레인 수는 고정 상한 없이 사용 가능한 세로 공간만큼 자동으로 늘린다
+  const maxEventLanes = Math.max(2, Math.floor((axisY - axisMargin) / eventRowH) - 1);
+  const maxPeriodLanes = Math.max(1, Math.floor((height - axisY - axisLabelH - axisMargin - gaugeReserve) / periodLaneH));
 
   const { eventMarks, periodBars, ticks, rangeLabels } = useMemo(() => {
     if (!width || !height) return { eventMarks: [], periodBars: [], ticks: [], rangeLabels: null };
@@ -343,7 +344,7 @@ export default function ChronologyScreen({ onBack }) {
 
   return (
     <ImageBackground source={BG_IMAGE} resizeMode="cover" imageStyle={styles.bgFill} style={[styles.screen, { paddingTop: insets.top }]}>
-      <AppHeader onBack={() => onBack(isLandscape)} onRotate={toggleOrientation} onSearch={() => setSearchOpen(true)} />
+      <AppHeader onBack={() => onBack(isLandscape)} onRotate={followsSystemOrientation ? undefined : toggleOrientation} onSearch={() => setSearchOpen(true)} />
       <View style={styles.timelineWrap}>
       <GestureDetector gesture={composed}>
         <View

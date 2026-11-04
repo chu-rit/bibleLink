@@ -19,7 +19,8 @@ export const getContentMaxWidth = (width, scale) => (
   scale > 1 ? Math.min(Math.round(width * 0.85), Math.round(640 * scale)) : width
 );
 
-export const useContentMaxWidth = () => {
+export const useContentMaxWidth = ({ portrait = false } = {}) => {
   const { width, height } = useWindowDimensions();
-  return getContentMaxWidth(width || 0, getUiScale(width, height));
+  const contentWidth = portrait ? Math.min(width, height) : width;
+  return getContentMaxWidth(contentWidth || 0, getUiScale(width, height));
 };

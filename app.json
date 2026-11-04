@@ -13,7 +13,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "requireFullScreen": true,
+      "requireFullScreen": false,
       "bundleIdentifier": "com.churit.biblelink",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false

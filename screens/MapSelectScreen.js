@@ -59,7 +59,7 @@ export default function MapSelectScreen({ maps, progressByMap, onSelect, onWordS
   const { width: windowWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const uiScale = useUiScale();
-  const contentMaxWidth = useContentMaxWidth();
+  const contentMaxWidth = useContentMaxWidth({ portrait: true });
   const effectiveWidth = Math.min(windowWidth || 375, contentMaxWidth);
   const masterTileWidth = Math.floor(effectiveWidth / 5) - 12;
   const gridPadding = Math.round(28 * uiScale);
@@ -155,7 +155,7 @@ export default function MapSelectScreen({ maps, progressByMap, onSelect, onWordS
       style={[styles.safeArea, { paddingTop: insets.top }]}
     >
       <StatusBar barStyle="dark-content" />
-      <AppHeader onBack={onBack} onSettings={() => setShowSettings(true)} />
+      <AppHeader onBack={onBack} onSettings={() => setShowSettings(true)} portrait />
       <View style={styles.headerSpacer} />
 
       {onWordSearch && (

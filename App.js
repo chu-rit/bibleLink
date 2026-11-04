@@ -14,7 +14,7 @@ import HeadsUpSetupScreen from './screens/HeadsUpSetupScreen';
 import ChronologyScreen from './screens/ChronologyScreen';
 import { MOBILE_MAX_WIDTH, PAGE_ASPECT_RATIO, getFilledCellCount, getOpenCellCount, getPageWidth, setWordData } from './utils';
 import { loadAppData } from './utils/dataLoader';
-import { lockOrientation } from './utils/orientation';
+import { followsSystemOrientation, getScreenOrientation, isLayoutReadyForOrientation, lockOrientation } from './utils/orientation';
 import { scaleFont, useUiScale } from './utils/responsive';
 
 const ICON_ASSET = require('./assets/ICON.png');
@@ -311,8 +311,9 @@ function AppContent() {
   const currentPageId = SCREEN_BY_PAGE_INDEX[pageIndex];
   const [flipPages, setFlipPages] = useState([currentPageId]);
   // 페이지 프레임은 항상 창 전체를 쓴다 — iPad·데스크톱에서도 여백 없이 채운다
-  const pageWidth = Math.round(windowWidth || getPageWidth(windowWidth, windowHeight));
-  const pageHeight = Math.round(windowHeight || pageWidth * PAGE_ASPECT_RATIO);
+  const useRootPageSize = followsSystemOrientation && rootSize.width > 0 && rootSize.height > 0;
+  const pageWidth = Math.round(useRootPageSize ? rootSize.width : (windowWidth || getPageWidth(windowWidth, windowHeight)));
+  const pageHeight = Math.round(useRootPageSize ? rootSize.height : (windowHeight || pageWidth * PAGE_ASPECT_RATIO));
   const [flipReversed, setFlipReversed] = useState(false);
 
   useEffect(() => {
@@ -377,7 +378,7 @@ function AppContent() {
     });
   };
 
-  // 헤드업: 빈 배경 페이지 위에서 가로 회전 → 정착 후 페이지 넘김으로 설정 화면 진입
+  // 헤드업: 빈 배경 페이지 위에서 가로 회전 → 정착 후 페이지 넘김으로 설정 화면 진입 (iPad는 창 방향을 그대로 사용)
   const headsUpFlipperRef = useRef(null);
   const [headsUpFlipPages, setHeadsUpFlipPages] = useState(['headsUpBlank', 'headsUp']);
   const [headsUpPhase, setHeadsUpPhase] = useState('blank');
@@ -395,7 +396,7 @@ function AppContent() {
   const headsUpOrientationReady = headsUpOrientationLock === headsUpOrientation || (Platform.OS === 'web' && headsUpOrientation === 'LANDSCAPE' && headsUpWebFallback);
 
   useEffect(() => {
-    if (screen !== 'headsUpSetup') return undefined;
+    if (screen !== 'headsUpSetup' || followsSystemOrientation) return undefined;
     let cancelled = false;
     let pending = false;
     let timer = null;
@@ -447,11 +448,13 @@ function AppContent() {
     });
     let orientationSub = null;
     try {
-      const ScreenOrientation = require('expo-screen-orientation');
-      const target = headsUpOrientation === 'LANDSCAPE' ? ScreenOrientation.OrientationLock.LANDSCAPE : ScreenOrientation.OrientationLock.PORTRAIT_UP;
-      orientationSub = ScreenOrientation.addOrientationChangeListener(({ orientationLock }) => {
-        if (orientationLock !== target) apply(true);
-      });
+      const ScreenOrientation = getScreenOrientation();
+      if (ScreenOrientation) {
+        const target = headsUpOrientation === 'LANDSCAPE' ? ScreenOrientation.OrientationLock.LANDSCAPE : ScreenOrientation.OrientationLock.PORTRAIT_UP;
+        orientationSub = ScreenOrientation.addOrientationChangeListener(({ orientationLock }) => {
+          if (orientationLock !== target) apply(true);
+        });
+      }
     } catch {}
     return () => {
       cancelled = true;
@@ -471,18 +474,20 @@ function AppContent() {
 
   useEffect(() => {
     if (screen !== 'headsUpSetup') return undefined;
+    setMainLayoutReady(false);
+    // iPad는 전환 단계 없이 바로 진입하므로 플래그 초기화는 건너뛴다
+    if (followsSystemOrientation) return undefined;
     headsUpExitStartedRef.current = false;
     headsUpExitDoneRef.current = false;
     setHeadsUpPhase('blank');
     setHeadsUpFlipPages(['headsUpBlank', 'headsUp']);
     setHeadsUpLayoutReady(false);
     setHeadsUpImagesReady({ headsUpBlank: false, headsUp: false });
-    setMainLayoutReady(false);
     return () => clearTimeout(headsUpExitTimerRef.current);
   }, [screen]);
 
   useEffect(() => {
-    if (screen !== 'headsUpSetup') return undefined;
+    if (followsSystemOrientation || screen !== 'headsUpSetup') return undefined;
     const entering = headsUpPhase === 'blank' && headsUpFadeDone;
     const leaving = headsUpPhase === 'rotatingBack';
     if ((!entering && !leaving) || !headsUpOrientationReady || (Platform.OS === 'web' && headsUpOrientationError)) return undefined;
@@ -494,7 +499,8 @@ function AppContent() {
       if (cancelled) return;
       const now = Date.now();
       const { width, height, changedAt } = rootLayoutRef.current;
-      const orientationReady = entering ? width > height : (Platform.OS === 'web' || height >= width);
+      const orientationReady = (!entering && Platform.OS === 'web') ||
+        isLayoutReadyForOrientation(width, height, entering ? 'LANDSCAPE' : 'PORTRAIT');
       if (measured && width > 0 && height > 0 && now - changedAt >= 220 && now - startedAt >= 350 && orientationReady) {
         setHeadsUpOrientationError('');
         if (entering) {
@@ -545,8 +551,8 @@ function AppContent() {
   }, [screen, headsUpFadeDone, headsUpPhase, headsUpOrientationReady, headsUpOrientationError, handleRootLayout]);
 
   useEffect(() => {
-    if (screen !== 'headsUpSetup' || headsUpPhase !== 'preparing' || !headsUpOrientationReady || headsUpOrientationError || !headsUpLayoutReady || !headsUpImagesReady.headsUpBlank || !headsUpImagesReady.headsUp) return undefined;
-    if (rootSize.width <= rootSize.height) return undefined;
+    if (followsSystemOrientation || screen !== 'headsUpSetup' || headsUpPhase !== 'preparing' || !headsUpOrientationReady || headsUpOrientationError || !headsUpLayoutReady || !headsUpImagesReady.headsUpBlank || !headsUpImagesReady.headsUp) return undefined;
+    if (!isLayoutReadyForOrientation(rootSize.width, rootSize.height, 'LANDSCAPE')) return undefined;
     if (Math.abs(rootSize.width - headsUpPageSize.width) > 1 || Math.abs(rootSize.height - headsUpPageSize.height) > 1) return undefined;
     let frame = null;
     const timer = setTimeout(() => {
@@ -561,8 +567,8 @@ function AppContent() {
   }, [screen, headsUpPhase, headsUpLayoutReady, headsUpImagesReady, rootSize, headsUpPageSize, headsUpOrientationReady, headsUpOrientationError]);
 
   useEffect(() => {
-    if (screen !== 'headsUpSetup' || !['preparing', 'revealing', 'active'].includes(headsUpPhase) || !headsUpOrientationReady || headsUpOrientationError || rootSize.width <= 0 || rootSize.height <= 0) return;
-    if (rootSize.width <= rootSize.height) return;
+    if (followsSystemOrientation || screen !== 'headsUpSetup' || !['preparing', 'revealing', 'active'].includes(headsUpPhase) || !headsUpOrientationReady || headsUpOrientationError || rootSize.width <= 0 || rootSize.height <= 0) return;
+    if (!isLayoutReadyForOrientation(rootSize.width, rootSize.height, 'LANDSCAPE')) return;
     if (rootSize.width === headsUpPageSize.width && rootSize.height === headsUpPageSize.height) return;
     if (headsUpPhase !== 'active') {
       if (headsUpPhase === 'revealing') setHeadsUpPhase('preparing');
@@ -732,7 +738,8 @@ function AppContent() {
   const menuButtonSize = { width: Math.round(240 * uiScale), paddingVertical: Math.round(14 * uiScale), marginTop: Math.round(12 * uiScale), borderRadius: Math.round(14 * uiScale) };
   const menuButtonTextSize = { fontSize: scaleFont(16, uiScale) };
   const loadingTextSize = { fontSize: scaleFont(20, uiScale) };
-  const menuButtonsSize = { marginTop: Math.round(32 * uiScale) };
+  const isTabletLayout = Platform.OS === 'ios' ? Platform.isPad : Math.min(windowWidth, windowHeight) >= 600;
+  const menuButtonsSize = { marginTop: isTabletLayout ? (pageWidth > pageHeight ? -72 : -24) : Math.round(32 * uiScale) };
   const loadingStatusText = Platform.OS === 'web' ? LOADING_STATUS_TEXT.loading : (LOADING_STATUS_TEXT[dataStatus] || LOADING_STATUS_TEXT.loading);
   const handleDailyWord = () => setScreen('dailyWord');
   const handleLoadingPageBackgroundLoaded = useCallback(() => setLoadingPageBackgroundLoaded(true), []);
@@ -771,6 +778,10 @@ function AppContent() {
           <Pressable
             style={({ pressed }) => [styles.menuButton, menuButtonSize, pressed && styles.menuButtonPressed]}
             onPress={() => {
+              if (followsSystemOrientation) {
+                setScreen('headsUpSetup');
+                return;
+              }
               // 메뉴 요소를 페이드아웃시켜 배경만 남긴 뒤 화면 전환 → 회전·플립 진행
               setMenuHiding(true);
               setHeadsUpOrientationError('');
@@ -811,6 +822,16 @@ function AppContent() {
       onError={handleRootBackgroundLoaded}
     />
   );
+
+  // iPad는 회전·이미지·플립 완료 신호를 기다리지 않고 현재 창에 설정 화면을 바로 표시한다.
+  if (screen === 'headsUpSetup' && followsSystemOrientation) {
+    return (
+      <GestureHandlerRootView ref={nativeRootRef} style={styles.root} onLayout={handleRootLayout}>
+        {rootBackground}
+        <HeadsUpSetupScreen onBack={() => setScreen('loading')} masterMode={masterMode} />
+      </GestureHandlerRootView>
+    );
+  }
 
   if (screen === 'headsUpSetup') {
     return (
@@ -884,7 +905,7 @@ function AppContent() {
   const currentPage = pageIndex === 0 ? loadingPage : (pageIndex === 4 ? chronologyPage : (pageIndex === 3 ? dailyWordPage : (pageIndex === 2 ? puzzlePage : mapPage)));
 
   const renderPageContent = (pageId) => (
-    <View style={{ width: pageWidth, height: pageHeight, transform: flipReversed ? [{ scaleX: -1 }] : [] }}>
+    <View style={{ width: '100%', height: '100%', transform: flipReversed ? [{ scaleX: -1 }] : [] }}>
       {pageId === 'loading' ? loadingPage : (pageId === 'chronology' ? chronologyPage : (pageId === 'dailyWord' ? dailyWordPage : (pageId === 'puzzle' ? puzzlePage : mapPage)))}
     </View>
   );
@@ -1046,4 +1067,3 @@ function AdBanner() {
     />
   );
 }
-

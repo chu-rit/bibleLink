@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
+  Dimensions,
   Easing,
   ImageBackground,
   Keyboard,
@@ -135,31 +136,69 @@ function PuzzleScreen({ crosswordMap, onBack, initialAnswers, onAnswersChange, h
   const inputRef = useRef(null);
   const boardAreaRef = useRef(null);
   const [boardAreaBottomY, setBoardAreaBottomY] = useState(0);
+  const isPad = Platform.OS === 'ios' && Platform.isPad;
+  const puzzleAreaRef = useRef(null);
+  const [puzzleArea, setPuzzleArea] = useState({ y: 0, width: 0, height: 0 });
+  const [keyboardFrame, setKeyboardFrame] = useState(null);
+  const playAreaRef = useRef(null);
+  const [playAreaTopY, setPlayAreaTopY] = useState(null);
   const shakeAnim = useRef(new Animated.Value(0)).current;
   const fadeAnim = useRef(new Animated.Value(1)).current;
   const translateYAnim = useRef(new Animated.Value(0)).current;
   const wrongTimerRef = useRef(null);
   const fadeTimerRef = useRef(null);
-  const contentMaxWidth = useContentMaxWidth();
-  const contentSidePad = Math.max(0, ((windowWidth || 0) - contentMaxWidth) / 2);
-  const effectiveWidth = Math.min(windowWidth || 0, contentMaxWidth);
-  const boardWidth = Math.max(200, effectiveWidth - 32);
+  // 실측·창 크기 중 하나가 오래된 값을 보고해도 좁은 쪽을 택해 세로 복귀 시 중앙 응집을 막는다
+  const measuredWidth = puzzleArea.width > 0 ? puzzleArea.width : windowWidth;
+  const measuredHeight = puzzleArea.height > 0 ? puzzleArea.height + insets.top : windowHeight;
+  const padLayoutWidth = Math.min(measuredWidth, windowWidth || measuredWidth);
+  const padLayoutHeight = Math.max(measuredHeight, windowHeight || measuredHeight);
+  const padLayoutMinHeight = Math.min(measuredHeight, windowHeight || measuredHeight);
+  const contentMaxWidth = useContentMaxWidth({ portrait: true });
+  const contentSidePad = Math.max(0, ((padLayoutWidth || 0) - contentMaxWidth) / 2);
+  const effectiveWidth = Math.min(padLayoutWidth || 0, contentMaxWidth);
+  const puzzleTop = puzzleArea.height > 0 ? puzzleArea.y : insets.top;
+  const puzzleBottom = puzzleArea.height > 0 ? puzzleArea.y + puzzleArea.height : windowHeight;
+  const avoidPadKeyboard = isPad && keyboardFrame?.height > 0 &&
+    Number.isFinite(keyboardFrame.screenY) && keyboardFrame.screenY < puzzleBottom &&
+    keyboardFrame.screenY + keyboardFrame.height > puzzleTop;
+  const keyboardBottom = avoidPadKeyboard ? keyboardFrame.screenY + keyboardFrame.height : puzzleBottom;
+
+  const isPadLandscape = isPad && padLayoutWidth > padLayoutMinHeight;
+  const landscapeContentWidth = Math.max(0, Math.min(padLayoutWidth - 48, 1120));
+  const landscapeCardWidth = Math.min(420, Math.max(280, Math.round(landscapeContentWidth * 0.4)));
+  const landscapeBodyTop = playAreaTopY ?? (puzzleTop + 160);
+  const landscapeAreaBottom = puzzleBottom - insets.bottom - 16;
+  const landscapeAboveEnd = avoidPadKeyboard ? Math.min(landscapeAreaBottom, keyboardFrame.screenY - 8) : landscapeAreaBottom;
+  const landscapeBelowStart = avoidPadKeyboard ? Math.max(landscapeBodyTop, keyboardBottom + 8) : landscapeBodyTop;
+  const landscapeUseBelow = avoidPadKeyboard &&
+    Math.max(0, landscapeAreaBottom - landscapeBelowStart) > Math.max(0, landscapeAboveEnd - landscapeBodyTop);
+  const landscapeBodyOffset = landscapeUseBelow ? landscapeBelowStart - landscapeBodyTop : 0;
+  const landscapeBodyHeight = Math.max(0, landscapeUseBelow
+    ? landscapeAreaBottom - landscapeBelowStart
+    : landscapeAboveEnd - landscapeBodyTop);
+  const landscapeCardMaxHeight = Math.max(0, landscapeBodyHeight - 32);
+
+  const boardWidth = isPadLandscape
+    ? Math.max(0, landscapeContentWidth - landscapeCardWidth - 24 - 4)
+    : Math.max(200, effectiveWidth - 32);
   const availableHeight = isKeyboardVisible
     ? (Platform.OS === 'web' && webViewportHeight
       ? webViewportHeight
       : Math.max(200, (windowHeight || 0) - keyboardHeight))
     : (windowHeight || 0);
   const headerHeight = 160;
-  const maxBoardHeight = (windowHeight || 0) - headerHeight;
+  const maxBoardHeight = isPadLandscape
+    ? Math.max(0, landscapeBodyHeight - 32 - 4)
+    : (padLayoutHeight || 0) - headerHeight;
   const cellSize = useMemo(() => (
     Number.isFinite(Math.floor(boardWidth / (crosswordMap.width || 1)))
       ? Math.max(8, Math.min(
         Math.floor(boardWidth / (crosswordMap.width || 1)),
         Math.floor(maxBoardHeight / (crosswordMap.height || 1)),
-        Math.round(56 * uiScale)
+        Math.round((isPadLandscape ? 44 : 56) * uiScale)
       ))
       : 20
-  ), [boardWidth, maxBoardHeight, crosswordMap.width, crosswordMap.height, uiScale]);
+  ), [boardWidth, maxBoardHeight, crosswordMap.width, crosswordMap.height, uiScale, isPadLandscape]);
 
   // Reset map-specific state when crosswordMap changes (derived state pattern)
   if (mapChanged) {
@@ -248,33 +287,79 @@ function PuzzleScreen({ crosswordMap, onBack, initialAnswers, onAnswersChange, h
     };
   }, []);
 
+  const measurePuzzleLayout = useCallback(() => {
+    if (!isPad) return;
+    puzzleAreaRef.current?.measureInWindow?.((_x, y, width, height) => {
+      if (Number.isFinite(y) && Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) {
+        setPuzzleArea((previous) => previous.y === y && previous.width === width && previous.height === height ? previous : { y, width, height });
+      }
+    });
+    playAreaRef.current?.measureInWindow?.((_x, y) => {
+      if (Number.isFinite(y)) setPlayAreaTopY(y);
+    });
+    boardAreaRef.current?.measureInWindow?.((_x, y, _width, height) => {
+      if (Number.isFinite(y) && Number.isFinite(height) && height > 0) {
+        setBoardAreaBottomY(y + height);
+      }
+    });
+  }, [isPad]);
+
+  // 회전 시 onLayout/measure가 누락돼도 창 크기 변화 이벤트에서 재측정해 방향이 갱신되도록 한다
+  useEffect(() => {
+    if (!isPad) return undefined;
+    const subscription = Dimensions.addEventListener('change', () => {
+      measurePuzzleLayout();
+      setTimeout(measurePuzzleLayout, 300);
+    });
+    return () => subscription.remove();
+  }, [isPad, measurePuzzleLayout]);
+
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
     const frameEvent = Platform.OS === 'ios' ? 'keyboardDidChangeFrame' : 'keyboardDidChangeFrame';
+
+    const updateFrame = (e) => {
+      if (e.endCoordinates) {
+        setKeyboardHeight(e.endCoordinates.height || 0);
+        if (isPad) {
+          setKeyboardFrame(e.endCoordinates);
+          measurePuzzleLayout();
+        }
+      }
+    };
 
     const subscriptions = [];
 
     subscriptions.push(Keyboard.addListener(showEvent, (e) => {
       setIsKeyboardVisible(true);
       setKeyboardHeight(e.endCoordinates?.height || 0);
-    }));
-
-    subscriptions.push(Keyboard.addListener(frameEvent, (e) => {
-      if (e.endCoordinates) {
-        setKeyboardHeight(e.endCoordinates.height || 0);
+      if (isPad) {
+        setKeyboardFrame(e.endCoordinates || null);
+        measurePuzzleLayout();
       }
     }));
+
+    subscriptions.push(Keyboard.addListener(frameEvent, updateFrame));
+    if (isPad) {
+      subscriptions.push(Keyboard.addListener('keyboardWillChangeFrame', (e) => {
+        if (e.endCoordinates) {
+          setKeyboardFrame(e.endCoordinates);
+          measurePuzzleLayout();
+        }
+      }));
+    }
 
     subscriptions.push(Keyboard.addListener(hideEvent, () => {
       setIsKeyboardVisible(false);
       setKeyboardHeight(0);
+      if (isPad) setKeyboardFrame(null);
     }));
 
     return () => {
       subscriptions.forEach((s) => s.remove());
     };
-  }, []);
+  }, [isPad, measurePuzzleLayout]);
 
   useEffect(() => () => {
     if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
@@ -517,7 +602,7 @@ function PuzzleScreen({ crosswordMap, onBack, initialAnswers, onAnswersChange, h
       style={[styles.safeArea, { paddingTop: insets.top }]}
     >
       <StatusBar barStyle="dark-content" />
-      <View style={[styles.container, { paddingHorizontal: Math.round(16 + contentSidePad) }]}>
+      <View ref={puzzleAreaRef} onLayout={isPad ? measurePuzzleLayout : undefined} style={[styles.container, { paddingHorizontal: isPadLandscape ? Math.max(16, (padLayoutWidth - landscapeContentWidth) / 2) : Math.round(16 + contentSidePad) }]}>
           {toast.visible && (
             <Animated.View
               pointerEvents="none"
@@ -574,6 +659,8 @@ function PuzzleScreen({ crosswordMap, onBack, initialAnswers, onAnswersChange, h
           )}
 
           <Pressable
+            ref={playAreaRef}
+            onLayout={isPad ? measurePuzzleLayout : undefined}
             style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-start' }}
             onPress={() => {
               if (selectedSlot !== null) {
@@ -588,6 +675,7 @@ function PuzzleScreen({ crosswordMap, onBack, initialAnswers, onAnswersChange, h
           <View
             ref={boardAreaRef}
             onLayout={() => {
+              if (isPad) { measurePuzzleLayout(); return; }
               boardAreaRef.current?.measureInWindow?.((x, y, w, h) => {
                 if (typeof y === 'number' && typeof h === 'number') {
                   setBoardAreaBottomY(y + h);
@@ -601,6 +689,16 @@ function PuzzleScreen({ crosswordMap, onBack, initialAnswers, onAnswersChange, h
                 height: boardHeight,
                 justifyContent: 'flex-start',
                 position: 'relative',
+              },
+              isPadLandscape && {
+                width: landscapeContentWidth,
+                height: landscapeBodyHeight,
+                flexDirection: 'row',
+                gap: 24,
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginTop: landscapeBodyOffset,
+                marginBottom: 0,
               },
             ]}
           >
@@ -670,13 +768,15 @@ function PuzzleScreen({ crosswordMap, onBack, initialAnswers, onAnswersChange, h
               <View
                 style={[
                   styles.answerCardContainer,
-                  {
-                    position: 'absolute',
-                    left: 0,
-                    right: 0,
-                    [layerBelow ? 'bottom' : 'top']: 0,
-                  },
-                  isKeyboardVisible && {
+                  isPadLandscape
+                    ? { width: landscapeCardWidth, marginTop: 0, maxHeight: landscapeCardMaxHeight, flexShrink: 0, alignSelf: 'center' }
+                    : {
+                      position: 'absolute',
+                      left: 0,
+                      right: 0,
+                      [layerBelow ? 'bottom' : 'top']: 0,
+                    },
+                  !isPadLandscape && isKeyboardVisible && {
                     [layerBelow ? 'bottom' : 'top']: Platform.OS === 'web'
                       ? Math.max(0, (windowHeight || window.innerHeight) - (webViewportHeight || windowHeight || window.innerHeight))
                       : (layerBelow ? keyboardCardOffset : 0),
@@ -734,10 +834,12 @@ function PuzzleScreen({ crosswordMap, onBack, initialAnswers, onAnswersChange, h
                   inputRef={inputRef}
                   crossSlots={crossSlots}
                   onToggleDirection={toggleDirection}
+                  scrollableClue={isPadLandscape}
+                  maxHeight={isPadLandscape ? landscapeCardMaxHeight : undefined}
                 />
               </View>
             ) : (
-              <View style={styles.emptySelectionContainer} pointerEvents="none">
+              <View style={[styles.emptySelectionContainer, isPadLandscape && { width: landscapeCardWidth, marginTop: 0, flexShrink: 0 }]} pointerEvents="none">
                 <View style={styles.emptySelection}>
                   <Text style={[styles.emptySelectionTitle, { fontSize: sf(15) }]}>퍼즐판의 칸을 눌러 보세요</Text>
                   <Text style={[styles.emptySelectionText, { fontSize: sf(13) }]}>선택한 단어의 문제와 정답 입력칸이 이곳에 나타납니다.</Text>
