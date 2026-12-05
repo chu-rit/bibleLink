@@ -3531,6 +3531,17 @@
     "source": "https://www.jw.org/finder?srcid=jwlshare&wtlocale=KO&prefer=lang&docid=1101999032&par=26"
   },
   {
+    "id": 810,
+    "level": 5,
+    "year": -200,
+    "event": "사해 문서(대 이사야서 두루마리 등)가 기록되다",
+    "uncertaintyHours": 8640,
+    "category": "성경",
+    "tags": ["사본"],
+    "memo": "기원전 3세기~기원 1세기경 작성된 것으로 추정된다. 쿰란 11개 동굴 등에서 발견된 고대 두루마리 약 930개 중 4분의 1이 성경 사본(에스더 제외 히브리어 성경 전권 포함).",
+    "source": "https://wol.jw.org/ko/wol/d/r8/lp-ko/1001077425"
+  },
+  {
     "id": 385,
     "level": 4,
     "year": -198,
@@ -3597,6 +3608,17 @@
     "event": "율리우스 카이사르가 브리타니아를 침략하다",
     "category": "사건",
     "source": "https://www.jw.org/finder?srcid=jwlshare&wtlocale=KO&prefer=lang&docid=1101999028&par=29"
+  },
+  {
+    "id": 812,
+    "level": 5,
+    "year": -50,
+    "event": "그리스어 「칠십인역」 파피루스 푸아드 266이 쓰이다",
+    "uncertaintyHours": 8640,
+    "category": "성경",
+    "tags": ["사본"],
+    "memo": "기원전 1세기의 것으로, 그리스어 신명기 본문 안에 하느님의 고유한 이름(테트라그람마톤)이 히브리어 글자로 기록되어 있다.",
+    "source": "https://wol.jw.org/ko/wol/d/r8/lp-ko/1200000757"
   },
   {
     "id": 392,
@@ -6742,6 +6764,16 @@
     "event": "캐나다 퀘벡에서 여호와의 증인의 전파 활동 관련 1,700건의 소송이 법원에 계류 중",
     "category": "사건",
     "source": "https://www.jw.org/finder?wtlocale=KO&docid=1101993046&srctype=wol&srcid=share&par=80"
+  },
+  {
+    "id": 811,
+    "level": 5,
+    "year": 1947,
+    "endYear": 1956,
+    "event": "쿰란 동굴에서 사해 문서가 발견되다",
+    "category": "고고학",
+    "memo": "1947년에서 1956년 사이 사해 북서쪽 쿰란의 11개 동굴 등에서 발견되었다.",
+    "source": "https://wol.jw.org/ko/wol/d/r8/lp-ko/1001077425"
   },
   {
     "id": 720,
