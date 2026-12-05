@@ -76,3 +76,13 @@ export const CATEGORIES = Object.keys(
     return acc;
   }, {})
 );
+
+// 항목에 붙은 태그 전체 목록(중복 없음, 처음 등장 순서)
+export const TAGS = Object.keys(
+  ITEMS.reduce((acc, entry) => {
+    (entry.tags || []).forEach((tag) => {
+      acc[tag] = (acc[tag] || 0) + 1;
+    });
+    return acc;
+  }, {})
+);

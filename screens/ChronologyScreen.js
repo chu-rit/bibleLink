@@ -5,7 +5,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppHeader from '../components/AppHeader';
-import { CATEGORIES, ITEMS, MAX_T, MIN_T, categoryColor, formatYear, serialToMonth, serialToYear } from '../utils/chronology';
+import { CATEGORIES, ITEMS, MAX_T, MIN_T, TAGS, categoryColor, formatYear, serialToMonth, serialToYear } from '../utils/chronology';
 import { scaleFont, useContentMaxWidth, useUiScale } from '../utils/responsive';
 
 const BG_IMAGE = require('../assets/BG.png');
@@ -82,6 +82,7 @@ export default function ChronologyScreen({ onBack }) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [view, setView] = useState(null);
   const [hiddenCats, setHiddenCats] = useState(() => new Set());
+  const [selectedTags, setSelectedTags] = useState(() => new Set());
   const [selected, setSelected] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -224,6 +225,9 @@ export default function ChronologyScreen({ onBack }) {
     const startMin = MIN_T - 100;
     const startMax = MAX_T + 100 - width / pxPerYear;
 
+    // 태그를 하나라도 고르면 그 태그가 달린 항목만 남긴다 (카테고리 숨김과 함께 적용)
+    const matchesTags = (item) => selectedTags.size === 0 || (item.tags || []).some((tag) => selectedTags.has(tag));
+
     // 사건 라벨: 축 위, 세로 막대 우측에 텍스트. level 우선순위대로 빈 레인 자리를 채우고
     // 모든 레인이 찼을 때만 숨김. 박스는 불투명 배경으로 줄기 위에 표시됨
     const candidates = ITEMS.filter((item) =>
@@ -231,6 +235,7 @@ export default function ChronologyScreen({ onBack }) {
       && item.t >= start - 4
       && item.t <= viewEnd
       && !hiddenCats.has(item.category)
+      && matchesTags(item)
     ).sort((a, b) => (b.level ?? 3) - (a.level ?? 3) || a.t - b.t);
     const rangeLabels = { left: formatYear(serialToYear(start)), right: formatYear(serialToYear(viewEnd)) };
     // 축 양 끝의 범위 라벨 자리를 레인 0에 미리 점유
@@ -267,6 +272,7 @@ export default function ChronologyScreen({ onBack }) {
       && item.endT >= start
       && item.t <= viewEnd
       && !hiddenCats.has(item.category)
+      && matchesTags(item)
     ).sort((a, b) => (b.level ?? 3) - (a.level ?? 3) || a.t - b.t);
     for (const item of periodCandidates) {
       const x0 = (item.t - start) * pxPerYear;
@@ -296,7 +302,7 @@ export default function ChronologyScreen({ onBack }) {
       ticks.push({ t, x });
     }
     return { eventMarks, periodBars, ticks, rangeLabels };
-  }, [activeView, width, height, viewEnd, hiddenCats, maxEventLanes, maxPeriodLanes, tScale]);
+  }, [activeView, width, height, viewEnd, hiddenCats, selectedTags, maxEventLanes, maxPeriodLanes, tScale]);
 
   const searchResults = useMemo(() => {
     const q = searchQuery.replace(/\s/g, '');
@@ -330,6 +336,14 @@ export default function ChronologyScreen({ onBack }) {
     });
   };
 
+  const toggleTag = (tag) => {
+    setSelectedTags((prev) => {
+      const next = new Set(prev);
+      if (next.has(tag)) next.delete(tag); else next.add(tag);
+      return next;
+    });
+  };
+
   const sizeReady = width > 0 && height > 0;
   const wideLayout = windowW > windowH;
   const catChips = useMemo(() => CATEGORIES.map((cat) => {
@@ -341,6 +355,15 @@ export default function ChronologyScreen({ onBack }) {
       </Pressable>
     );
   }), [hiddenCats, gScale]);
+
+  const tagChips = useMemo(() => TAGS.map((tag) => {
+    const active = selectedTags.has(tag);
+    return (
+      <Pressable key={tag} onPress={() => toggleTag(tag)} style={[styles.chip, { paddingHorizontal: gz(8), paddingVertical: gz(4), borderRadius: gz(10) }, active && styles.chipActive]}>
+        <Text style={[styles.chipText, { fontSize: gf(11) }, active && styles.chipTextActive]}>#{tag}</Text>
+      </Pressable>
+    );
+  }), [selectedTags, gScale]);
 
   return (
     <ImageBackground source={BG_IMAGE} resizeMode="cover" imageStyle={styles.bgFill} style={[styles.screen, { paddingTop: insets.top }]}>
@@ -434,6 +457,9 @@ export default function ChronologyScreen({ onBack }) {
             <Text style={[styles.detailTitle, { fontSize: sf(14) }]}>{selected.item.event}({selected.item.category})</Text>
           </Pressable>
           <Text style={[styles.detailMeta, { fontSize: sf(11) }]}>{formatDate(selected.item)}</Text>
+          {selected.item.tags && selected.item.tags.length > 0 ? (
+            <Text style={[styles.detailTags, { fontSize: sf(10) }]}>{selected.item.tags.map((tag) => `#${tag}`).join(' ')}</Text>
+          ) : null}
           {selected.item.memo ? <Text style={[styles.detailMemo, { fontSize: sf(10) }]}>{selected.item.memo}</Text> : null}
         </View>
       )}
@@ -526,6 +552,7 @@ export default function ChronologyScreen({ onBack }) {
       {wideLayout || tScale > 1 ? (
         <View style={[styles.legendContent, { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', paddingHorizontal: 10 + sidePad, gap: gz(6), paddingVertical: gz(6) }]}>
           {catChips}
+          {TAGS.length > 0 && tagChips}
         </View>
       ) : (
         <View style={[styles.filterBar, { paddingRight: 10 + sidePad }]}>
@@ -538,15 +565,21 @@ export default function ChronologyScreen({ onBack }) {
                 </Pressable>
               </View>
               <View style={styles.filterChips}>{catChips}</View>
+              {TAGS.length > 0 && (
+                <>
+                  <Text style={[styles.filterTitle, { fontSize: gf(12), marginTop: gz(8) }]}>태그 필터</Text>
+                  <View style={styles.filterChips}>{tagChips}</View>
+                </>
+              )}
             </View>
           )}
           <Pressable onPress={() => setFilterOpen((v) => !v)} style={({ pressed }) => [styles.filterButton, { minWidth: gz(36), minHeight: gz(36), padding: gz(6), borderRadius: gz(10) }, pressed && styles.chipHidden]} hitSlop={8}>
             <Svg width={gz(20)} height={gz(20)} viewBox="0 0 24 24" fill="none" stroke="#6b5a44" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <Path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4" />
             </Svg>
-            {hiddenCats.size > 0 && (
+            {hiddenCats.size + selectedTags.size > 0 && (
               <View style={[styles.filterBadge, { minWidth: gz(16), height: gz(16), borderRadius: gz(8), top: -gz(5), right: -gz(5) }]}>
-                <Text style={[styles.filterBadgeText, { fontSize: gf(9) }]}>{hiddenCats.size}</Text>
+                <Text style={[styles.filterBadgeText, { fontSize: gf(9) }]}>{hiddenCats.size + selectedTags.size}</Text>
               </View>
             )}
           </Pressable>
@@ -590,6 +623,7 @@ const styles = StyleSheet.create({
   detailPanel: { position: 'absolute', left: AXIS_MARGIN + 6, right: AXIS_MARGIN + 6, backgroundColor: '#f6f1e6', borderWidth: 1.5, borderColor: '#d8cdb8', borderRadius: 8, padding: 10, paddingRight: 34 },
   detailTitle: { fontSize: 14, fontWeight: '700', color: '#4a6fa5', textDecorationLine: 'underline', fontFamily: 'NotoSansKR', includeFontPadding: false },
   detailMeta: { fontSize: 11, color: '#6b5a44', marginTop: 3, fontFamily: 'NotoSansKR', includeFontPadding: false },
+  detailTags: { fontSize: 10, color: '#7a5c3a', marginTop: 3, fontFamily: 'NotoSansKR', includeFontPadding: false },
   detailMemo: { fontSize: 10, color: '#8a7a60', marginTop: 4, fontFamily: 'NotoSansKR', includeFontPadding: false },
   detailClose: { position: 'absolute', top: 6, right: 8, padding: 4 },
   detailCloseText: { fontSize: 14, color: '#8a7558', fontWeight: '700' },
@@ -615,8 +649,10 @@ const styles = StyleSheet.create({
   filterChips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
   chip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, backgroundColor: '#f0ebe0', borderWidth: 1, borderColor: '#d8cdb8' },
   chipHidden: { opacity: 0.4 },
+  chipActive: { backgroundColor: '#7a5c3a', borderColor: '#7a5c3a' },
   dot: { width: 8, height: 8, borderRadius: 4, marginRight: 5 },
   chipText: { fontSize: 11, color: '#5a4a36', fontFamily: 'NotoSansKR', includeFontPadding: false },
   chipTextHidden: { textDecorationLine: 'line-through' },
+  chipTextActive: { color: '#fff' },
 
 });
