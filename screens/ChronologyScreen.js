@@ -337,11 +337,47 @@ export default function ChronologyScreen({ onBack }) {
   };
 
   const toggleTag = (tag) => {
-    setSelectedTags((prev) => {
-      const next = new Set(prev);
-      if (next.has(tag)) next.delete(tag); else next.add(tag);
-      return next;
-    });
+    const next = new Set(selectedTags);
+    if (next.has(tag)) next.delete(tag); else next.add(tag);
+    setSelectedTags(next);
+    setSelected(null);
+    // 태그를 모두 해제하면 보고 있던 위치·배율을 그대로 둔다
+    if (next.size === 0 || !width) return;
+    // 고른 태그가 붙은 항목(가능하면 숨긴 카테고리 제외)의 시간 범위로 화면을 맞춘다
+    const tagMatched = ITEMS.filter((item) => (item.tags || []).some((t) => next.has(t)));
+    const shown = tagMatched.filter((item) => !hiddenCats.has(item.category));
+    const matched = shown.length > 0 ? shown : tagMatched;
+    if (matched.length === 0) return;
+    const minT = Math.min(...matched.map((e) => e.t));
+    const maxT = Math.max(...matched.map((e) => e.endT ?? e.t));
+    const labelWidth = (item) => sz(1.5) + tw(item.event) + sz(4);
+    // 표시 규칙(xReachMin/xReachMax)상 라벨 전체가 어느 스크롤 위치에서도 화면에 들어올 수
+    // 없으면 마커가 숨는다. 라벨이 긴 항목이 사라지지 않도록 필요한 최소 배율을 구해 둔다.
+    // (예: '사본' 4건 125~1008년, width=390 → 약 0.3px/년 이상 필요)
+    let minPxPerYear = 0;
+    for (const item of matched) {
+      minPxPerYear = Math.max(
+        minPxPerYear,
+        (axisMargin + labelWidth(item) + sz(4)) / Math.max(MAX_T + 100 - item.t, 1),
+        axisMargin / Math.max(item.t - (MIN_T - 100), 1),
+      );
+    }
+    if (matched.length === 1 || maxT - minT < 1) {
+      const targetSpan = Math.min(defaultSpan, 500);
+      const pxPerYear = Math.max(width / targetSpan, minPxPerYear);
+      setView(clampView({ start: minT - (width / pxPerYear) * 0.25, pxPerYear }, width));
+      return;
+    }
+    const rightItem = matched.reduce((best, e) => ((e.endT ?? e.t) > (best.endT ?? best.t) ? e : best), matched[0]);
+    // 가장 오른쪽 항목의 라벨 폭까지 감안해 항목들이 한 화면에 들어오는 배율·시작점
+    const rightReserve = Math.min(tw(rightItem.event) + sz(16), width * 0.45);
+    const leftPad = axisMargin + sz(12);
+    const availPx = Math.max(width - leftPad - rightReserve, width * 0.35);
+    // 라벨이 사라지지 않을 만큼은 올리되, 항목이 화면 밖으로 밀려나지 않도록
+    // 그룹 전체가 들어오는 배율까지만 올린다
+    const fitPxPerYear = (width - leftPad - sz(12)) / (maxT - minT);
+    const pxPerYear = Math.max(availPx / (maxT - minT), Math.min(minPxPerYear, fitPxPerYear));
+    setView(clampView({ start: minT - leftPad / pxPerYear, pxPerYear }, width));
   };
 
   const sizeReady = width > 0 && height > 0;
@@ -363,7 +399,7 @@ export default function ChronologyScreen({ onBack }) {
         <Text style={[styles.chipText, { fontSize: gf(11) }, active && styles.chipTextActive]}>#{tag}</Text>
       </Pressable>
     );
-  }), [selectedTags, gScale]);
+  }), [selectedTags, gScale, width]);
 
   return (
     <ImageBackground source={BG_IMAGE} resizeMode="cover" imageStyle={styles.bgFill} style={[styles.screen, { paddingTop: insets.top }]}>
