@@ -63,5 +63,8 @@
 - `npm run build:web`은 명시적 요청 시에만. 빌드 실패 시 원인 확인 후 최소 범위 수정.
 - `git diff`/`git status`로 변경 범위 확인.
 
+## OTA 발행 (EAS Update)
+- **발행 전 `app.json`의 `version`이 EAS remote 버전과 일치하는지 반드시 확인한다.** `appVersionSource: remote` + `autoIncrement`로 스토어 빌드의 버전은 자동 증가하는데, OTA 발행 시 런타임은 로컬 app.json 기준으로 계산된다. 불일치하면 업데이트가 조용히 기기에 도달하지 않는다 (확인: `npx eas-cli build:list --limit 3`의 Runtime Version).
+
 ## 명령어
 - 설치: `npm ci` | Web: `npm run web` | 빌드: `npm run build:web` | 검증: `npm run validate:maps` | 캐시 서버: `npx expo start -c`
