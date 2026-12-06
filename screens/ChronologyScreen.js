@@ -16,6 +16,14 @@ const CHRONOLOGY_IMAGES = {
   'aleppo-codex': require('../assets/chronology/aleppo-codex.jpg'),
   'leningrad-codex': require('../assets/chronology/leningrad-codex.jpg'),
   'biblia-hebraica': require('../assets/chronology/biblia-hebraica.jpg'),
+  'fouad-266': require('../assets/chronology/fouad-266.jpg'),
+  'rylands-p52': require('../assets/chronology/rylands-p52.jpg'),
+  'codex-vaticanus': require('../assets/chronology/codex-vaticanus.jpg'),
+  'codex-sinaiticus': require('../assets/chronology/codex-sinaiticus.jpg'),
+  'nestle-aland': require('../assets/chronology/nestle-aland.jpg'),
+  'westcott-hort': require('../assets/chronology/westcott-hort.jpg'),
+  'p46': require('../assets/chronology/p46.jpg'),
+  'p75': require('../assets/chronology/p75.jpg'),
 };
 
 const AXIS_MARGIN = 8;
