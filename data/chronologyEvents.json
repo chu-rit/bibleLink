@@ -3537,7 +3537,7 @@
     "event": "사해 문서(대 이사야서 두루마리 등)가 기록되다",
     "uncertaintyHours": 8640,
     "category": "성경",
-    "tags": ["사본"],
+    "tags": ["사본(히브리어)"],
     "memo": "기원전 3세기~기원 1세기경 작성된 것으로 추정된다. 쿰란 11개 동굴 등에서 발견된 고대 두루마리 약 930개 중 4분의 1이 성경 사본(에스더 제외 히브리어 성경 전권 포함).",
     "source": "https://wol.jw.org/ko/wol/d/r8/lp-ko/1001077425"
   },
@@ -3616,7 +3616,7 @@
     "event": "그리스어 「칠십인역」 파피루스 푸아드 266이 쓰이다",
     "uncertaintyHours": 8640,
     "category": "성경",
-    "tags": ["사본"],
+    "tags": ["사본(그리스어)"],
     "memo": "기원전 1세기의 것으로, 그리스어 신명기 본문 안에 하느님의 고유한 이름(테트라그람마톤)이 히브리어 글자로 기록되어 있다.",
     "source": "https://wol.jw.org/ko/wol/d/r8/lp-ko/1200000757#h=21:0-22:377"
   },
@@ -5221,7 +5221,7 @@
     "event": "요한복음 일부 절이 담긴 라이랜즈 파피루스가 쓰이다",
     "uncertaintyHours": 87600,
     "category": "성경",
-    "tags": ["사본"],
+    "tags": ["사본(그리스어)"],
     "source": "https://www.jw.org/finder?wtlocale=KO&docid=2015245&srctype=wol&srcid=share&par=9"
   },
   {
@@ -5287,7 +5287,7 @@
     "event": "바티칸 사본(가장 오래된 대문자 필사본)이 쓰이다",
     "uncertaintyHours": 219000,
     "category": "성경",
-    "tags": ["사본"],
+    "tags": ["사본(그리스어)"],
     "source": "https://www.jw.org/finder?wtlocale=KO&docid=2009727&srctype=wol&srcid=share&par=6"
   },
   {
@@ -5305,7 +5305,7 @@
     "event": "시나이 사본(가장 오래된 완전한 그리스어 신약 필사본)이 쓰이다",
     "uncertaintyHours": 438000,
     "category": "성경",
-    "tags": ["사본"],
+    "tags": ["사본(그리스어)"],
     "source": "https://www.jw.org/finder?wtlocale=KO&docid=102008047&srctype=wol&srcid=share&par=3"
   },
   {
@@ -5379,7 +5379,7 @@
     "year": 1008,
     "event": "레닌그라드 사본(가장 오래된 완전한 히브리어 성경 필사본)",
     "category": "성경",
-    "tags": ["사본"],
+    "tags": ["사본(히브리어)"],
     "source": "https://www.jw.org/finder?wtlocale=KO&docid=1980684&srctype=wol&srcid=share&par=6"
   },
   {
@@ -7516,7 +7516,7 @@
     "event": "알렉산드리아 사본(코덱스 A)이 쓰이다",
     "uncertaintyHours": 8640,
     "category": "성경",
-    "tags": ["사본"],
+    "tags": ["사본(그리스어)"],
     "memo": "기원 5세기 초엽의 그리스어 언셜(대문자)체 사본으로 773장이 보존되어 있다. 디모데 첫째 3:16의 '그는(OC)' 이문 증거 등으로 가치가 높으며 현재 대영 도서관에 소장되어 있다.",
     "image": "codex-alexandrinus",
     "source": "https://wol.jw.org/ko/wol/d/r8/lp-ko/1988921"
