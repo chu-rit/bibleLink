@@ -769,6 +769,8 @@ function AppContent() {
             </Pressable>
           ) : (
           <>
+          {Platform.OS === 'web' && (
+          <>
           <Pressable style={({ pressed }) => [styles.menuButton, menuButtonSize, pressed && styles.menuButtonPressed]} onPress={() => setScreen('mapSelect')}>
             <Text style={[styles.menuButtonText, menuButtonTextSize]}>가로세로퍼즐</Text>
           </Pressable>
@@ -792,6 +794,8 @@ function AppContent() {
           >
             <Text style={[styles.menuButtonText, menuButtonTextSize]}>헤드업</Text>
           </Pressable>
+          </>
+          )}
           <Pressable
             style={({ pressed }) => [styles.menuButton, menuButtonSize, pressed && styles.menuButtonPressed]}
             onPress={() => setScreen('chronology')}
