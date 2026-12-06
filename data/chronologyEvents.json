@@ -3538,6 +3538,7 @@
     "uncertaintyHours": 8640,
     "category": "성경",
     "tags": ["사본(히브리어)"],
+    "image": "isaiah-scroll",
     "memo": "기원전 3세기~기원 1세기경 작성된 것으로 추정된다. 쿰란 11개 동굴 등에서 발견된 고대 두루마리 약 930개 중 4분의 1이 성경 사본(에스더 제외 히브리어 성경 전권 포함).",
     "source": "https://wol.jw.org/ko/wol/d/r8/lp-ko/1001077425"
   },
@@ -5379,6 +5380,7 @@
     "year": 1008,
     "event": "레닌그라드 사본(가장 오래된 완전한 히브리어 성경 필사본)",
     "category": "성경",
+    "image": "leningrad-codex",
     "tags": ["사본(히브리어)"],
     "source": "https://www.jw.org/finder?wtlocale=KO&docid=1980684&srctype=wol&srcid=share&par=6"
   },
@@ -7526,11 +7528,24 @@
     "level": 5,
     "year": 500,
     "endYear": 1000,
-    "event": "마소라 학자들이 히브리어 성경(마소라 본문)을 필사·편찬하다",
+    "event": "마소라 학자들이 마소라 본문을 편찬하다",
     "uncertaintyHours": 8640,
     "category": "성경",
     "tags": ["사본(히브리어)"],
+    "image": "aleppo-codex",
     "memo": "기원 6~10세기 유대인 마소라 학자들이 히브리어 본문을 정확히 보존하기 위해 글자·단어 수를 세고, 자음 원문에 모음 부호·억양 기호와 난외주(마소라)를 달았다. 카이로·알레포·레닌그라드 책자본 등이 대표적이다.",
-    "source": "https://wol.jw.org/ko/wol/d/r8/lp-ko/1001077424"
+    "source": "https://wol.jw.org/ko/wol/d/r8/lp-ko/1995688"
+  },
+  {
+    "id": 815,
+    "level": 5,
+    "year": 1906,
+    "endYear": 2126,
+    "event": "비블리아 헤브라이카가 발행되기 시작하다",
+    "category": "성경",
+    "tags": ["사본(히브리어)"],
+    "image": "biblia-hebraica",
+    "memo": "1906년 루돌프 키텔이 야곱 벤 카임 본문을 대본으로 초판을 발행하였고, 제3판(BHK3, 1937)부터는 레닌그라드 책자본을 본문으로 삼았다. 7~9판(1951-55)은 「신세계역」 히브리어 성경의 대본으로 사용되었다. 후속판인 슈투트가르텐시아(BHS, 1967-77)와 퀸타(BHQ, 2004년부터 발행 중)에는 사해 문서와 고대 번역본의 최신 연구 결과가 수록되어 1984년 「참조주 신세계역」과 2013년 개정판에 참조되었다.",
+    "source": "https://wol.jw.org/ko/wol/d/r8/lp-ko/1001077430"
   }
 ]

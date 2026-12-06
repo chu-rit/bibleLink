@@ -68,7 +68,12 @@ export const ITEMS = RAW_EVENTS
   .sort((a, b) => a.t - b.t);
 
 export const MIN_T = ITEMS.length ? ITEMS[0].t : -4026;
-export const MAX_T = ITEMS.length ? Math.max(...ITEMS.map((e) => e.endT || e.t)) : 2027;
+// 진행 중인 기간의 인위적인 끝 연도(예: 2126)가 스크롤 범위를 밀어내지 않도록
+// 범위 계산에서는 endT를 현재 연도로 제한한다 — 막대 자체는 원래 끝까지 그려진다
+const NOW_T = new Date().getFullYear();
+export const MAX_T = ITEMS.length
+  ? Math.max(...ITEMS.map((e) => (e.endT !== null ? Math.max(Math.min(e.endT, NOW_T), e.t) : e.t)))
+  : 2027;
 
 export const CATEGORIES = Object.keys(
   ITEMS.reduce((acc, entry) => {

@@ -12,6 +12,10 @@ const BG_IMAGE = require('../assets/BG.png');
 // 상세 창 사본 사진: Metro 번들러는 동적 require를 지원하지 않으므로 정적 맵으로 연결한다
 const CHRONOLOGY_IMAGES = {
   'codex-alexandrinus': require('../assets/chronology/codex-alexandrinus.jpg'),
+  'isaiah-scroll': require('../assets/chronology/isaiah-scroll.jpg'),
+  'aleppo-codex': require('../assets/chronology/aleppo-codex.jpg'),
+  'leningrad-codex': require('../assets/chronology/leningrad-codex.jpg'),
+  'biblia-hebraica': require('../assets/chronology/biblia-hebraica.jpg'),
 };
 
 const AXIS_MARGIN = 8;
@@ -248,21 +252,28 @@ export default function ChronologyScreen({ onBack }) {
       [width - axisMargin - tw(rangeLabels.right) - sz(2), width],
     ]];
     const eventMarks = [];
-    for (const item of candidates) {
-      const x = (item.t - start) * pxPerYear;
-      const l = x;
-      const r = x + sz(1.5) + tw(item.event) + sz(4);
-      if (r <= axisMargin || l >= width - axisMargin) continue;
-      // 스크롤을 끝까지 해도 라벨 전체가 경계 안에 들어올 수 없으면 마커 통째로 숨김
-      const xReachMin = (item.t - startMax) * pxPerYear;
-      const xReachMax = (item.t - startMin) * pxPerYear;
-      if (xReachMin > width - axisMargin - (r - l) || xReachMax < axisMargin) continue;
-      for (let lane = 0; lane < maxEventLanes; lane++) {
-        const spans = laneSpans[lane] || (laneSpans[lane] = []);
-        if (spans.some(([a, b]) => l < b && r > a)) continue;
-        spans.push([l, r]);
-        eventMarks.push({ item, x, lane });
-        break;
+    // 스크롤을 끝까지 해도 라벨 전체가 경계 안에 들어올 수 없는 마커는 읽을 수 없으니 후순위로
+    // 밀되, 그래도 레인이 남으면 표시한다 — 붐비는 구간에서는 읽을 수 있는 항목이 레인을 우선
+    // 차지하고, 한가한 구간(태그 필터 등)에서 항목이 통째로 사라지는 것을 막기 위함
+    for (const strict of [true, false]) {
+      for (const item of candidates) {
+        if (eventMarks.some((m) => m.item === item)) continue;
+        const x = (item.t - start) * pxPerYear;
+        const l = x;
+        const r = x + sz(1.5) + tw(item.event) + sz(4);
+        if (r <= axisMargin || l >= width - axisMargin) continue;
+        if (strict) {
+          const xReachMin = (item.t - startMax) * pxPerYear;
+          const xReachMax = (item.t - startMin) * pxPerYear;
+          if (xReachMin > width - axisMargin - (r - l) || xReachMax < axisMargin) continue;
+        }
+        for (let lane = 0; lane < maxEventLanes; lane++) {
+          const spans = laneSpans[lane] || (laneSpans[lane] = []);
+          if (spans.some(([a, b]) => l < b && r > a)) continue;
+          spans.push([l, r]);
+          eventMarks.push({ item, x, lane });
+          break;
+        }
       }
     }
     // 낮은 레인 박스가 위 레인의 줄기 위에 그려지도록 레인 내림차순으로 렌더
@@ -354,34 +365,16 @@ export default function ChronologyScreen({ onBack }) {
     if (matched.length === 0) return;
     const minT = Math.min(...matched.map((e) => e.t));
     const maxT = Math.max(...matched.map((e) => e.endT ?? e.t));
-    const labelWidth = (item) => sz(1.5) + tw(item.event) + sz(4);
-    // 표시 규칙(xReachMin/xReachMax)상 라벨 전체가 어느 스크롤 위치에서도 화면에 들어올 수
-    // 없으면 마커가 숨는다. 라벨이 긴 항목이 사라지지 않도록 필요한 최소 배율을 구해 둔다.
-    // (예: '사본' 4건 125~1008년, width=390 → 약 0.3px/년 이상 필요)
-    let minPxPerYear = 0;
-    for (const item of matched) {
-      minPxPerYear = Math.max(
-        minPxPerYear,
-        (axisMargin + labelWidth(item) + sz(4)) / Math.max(MAX_T + 100 - item.t, 1),
-        axisMargin / Math.max(item.t - (MIN_T - 100), 1),
-      );
-    }
     if (matched.length === 1 || maxT - minT < 1) {
       const targetSpan = Math.min(defaultSpan, 500);
-      const pxPerYear = Math.max(width / targetSpan, minPxPerYear);
+      const pxPerYear = width / targetSpan;
       setView(clampView({ start: minT - (width / pxPerYear) * 0.25, pxPerYear }, width));
       return;
     }
-    const rightItem = matched.reduce((best, e) => ((e.endT ?? e.t) > (best.endT ?? best.t) ? e : best), matched[0]);
-    // 가장 오른쪽 항목의 라벨 폭까지 감안해 항목들이 한 화면에 들어오는 배율·시작점
-    const rightReserve = Math.min(tw(rightItem.event) + sz(16), width * 0.45);
-    const leftPad = axisMargin + sz(12);
-    const availPx = Math.max(width - leftPad - rightReserve, width * 0.35);
-    // 라벨이 사라지지 않을 만큼은 올리되, 항목이 화면 밖으로 밀려나지 않도록
-    // 그룹 전체가 들어오는 배율까지만 올린다
-    const fitPxPerYear = (width - leftPad - sz(12)) / (maxT - minT);
-    const pxPerYear = Math.max(availPx / (maxT - minT), Math.min(minPxPerYear, fitPxPerYear));
-    setView(clampView({ start: minT - leftPad / pxPerYear, pxPerYear }, width));
+    // 항목들의 시간 범위 + 왼쪽 여백 4.5%가 한 화면에 — 끝은 마지막 항목에 맞춘다
+    const fitSpan = (maxT - minT) * 1.045;
+    const pxPerYear = width / fitSpan;
+    setView(clampView({ start: maxT - fitSpan, pxPerYear }, width));
   };
 
   const sizeReady = width > 0 && height > 0;
@@ -504,7 +497,7 @@ export default function ChronologyScreen({ onBack }) {
           </Pressable>
           <ScrollView style={{ maxHeight: detailScrollMaxH }}>
             <Pressable onPress={() => openSource(selected.item)}>
-              <Text style={[styles.detailTitle, { fontSize: sf(14) }]}>{selected.item.event}({selected.item.category})</Text>
+              <Text style={[styles.detailTitle, { fontSize: sf(14) }]}>{selected.item.event}{selected.item.category !== '성경' ? `(${selected.item.category})` : ''}</Text>
             </Pressable>
             <Text style={[styles.detailMeta, { fontSize: sf(11) }]}>{formatDate(selected.item)}</Text>
             {selected.item.tags && selected.item.tags.length > 0 ? (
