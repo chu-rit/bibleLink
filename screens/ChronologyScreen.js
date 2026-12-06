@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ImageBackground, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Image, ImageBackground, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { followsSystemOrientation, lockOrientation } from '../utils/orientation';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Path } from 'react-native-svg';
@@ -9,6 +9,10 @@ import { CATEGORIES, ITEMS, MAX_T, MIN_T, TAGS, categoryColor, formatYear, seria
 import { scaleFont, useContentMaxWidth, useUiScale } from '../utils/responsive';
 
 const BG_IMAGE = require('../assets/BG.png');
+// 상세 창 사본 사진: Metro 번들러는 동적 require를 지원하지 않으므로 정적 맵으로 연결한다
+const CHRONOLOGY_IMAGES = {
+  'codex-alexandrinus': require('../assets/chronology/codex-alexandrinus.jpg'),
+};
 
 const AXIS_MARGIN = 8;
 const GAUGE_WIDTH = 140;
@@ -382,6 +386,15 @@ export default function ChronologyScreen({ onBack }) {
 
   const sizeReady = width > 0 && height > 0;
   const wideLayout = windowW > windowH;
+  // 상세 패널: 축 반대편에 남는 세로 공간까지만 그린다(가로 모드에서도 화면 밖으로 넘치지 않게)
+  const detailTop = axisY + axisLabelH + sz(4);
+  const detailBottom = height - axisY + sz(4);
+  const detailSpace = selected
+    ? (selected.area === 'event' ? height - detailTop : axisY - sz(4)) - sz(4)
+    : 0;
+  const detailScrollMaxH = Math.max(0, detailSpace - sz(20));
+  const detailImage = selected && selected.item.image ? CHRONOLOGY_IMAGES[selected.item.image] : null;
+  const detailImageH = Math.max(0, Math.min(sz(150), Math.round(height * 0.24)));
   const catChips = useMemo(() => CATEGORIES.map((cat) => {
     const hidden = hiddenCats.has(cat);
     return (
@@ -485,18 +498,27 @@ export default function ChronologyScreen({ onBack }) {
         <Pressable style={StyleSheet.absoluteFill} onPress={() => setSelected(null)} />
       )}
       {selected && (
-        <View style={[styles.detailPanel, { left: axisMargin + sz(6) + sidePad, right: axisMargin + sz(6) + sidePad, padding: sz(10), paddingRight: sz(34), borderRadius: sz(8) }, selected.area === 'event' ? { top: axisY + axisLabelH + sz(4) } : { bottom: height - axisY + sz(4) }]}>
+        <View style={[styles.detailPanel, { left: axisMargin + sz(6) + sidePad, right: axisMargin + sz(6) + sidePad, padding: sz(10), paddingRight: sz(34), borderRadius: sz(8) }, selected.area === 'event' ? { top: detailTop } : { bottom: detailBottom }]}>
           <Pressable style={styles.detailClose} onPress={() => setSelected(null)}>
             <Text style={[styles.detailCloseText, { fontSize: sf(14) }]}>✕</Text>
           </Pressable>
-          <Pressable onPress={() => openSource(selected.item)}>
-            <Text style={[styles.detailTitle, { fontSize: sf(14) }]}>{selected.item.event}({selected.item.category})</Text>
-          </Pressable>
-          <Text style={[styles.detailMeta, { fontSize: sf(11) }]}>{formatDate(selected.item)}</Text>
-          {selected.item.tags && selected.item.tags.length > 0 ? (
-            <Text style={[styles.detailTags, { fontSize: sf(10) }]}>{selected.item.tags.map((tag) => `#${tag}`).join(' ')}</Text>
-          ) : null}
-          {selected.item.memo ? <Text style={[styles.detailMemo, { fontSize: sf(10) }]}>{selected.item.memo}</Text> : null}
+          <ScrollView style={{ maxHeight: detailScrollMaxH }}>
+            <Pressable onPress={() => openSource(selected.item)}>
+              <Text style={[styles.detailTitle, { fontSize: sf(14) }]}>{selected.item.event}({selected.item.category})</Text>
+            </Pressable>
+            <Text style={[styles.detailMeta, { fontSize: sf(11) }]}>{formatDate(selected.item)}</Text>
+            {selected.item.tags && selected.item.tags.length > 0 ? (
+              <Text style={[styles.detailTags, { fontSize: sf(10) }]}>{selected.item.tags.map((tag) => `#${tag}`).join(' ')}</Text>
+            ) : null}
+            {selected.item.memo ? <Text style={[styles.detailMemo, { fontSize: sf(10) }]}>{selected.item.memo}</Text> : null}
+            {detailImage ? (
+              <Image
+                source={detailImage}
+                style={[styles.detailImage, { height: detailImageH, marginTop: sz(6), borderRadius: sz(6), borderWidth: sz(1) }]}
+                resizeMode="cover"
+              />
+            ) : null}
+          </ScrollView>
         </View>
       )}
 
@@ -661,6 +683,7 @@ const styles = StyleSheet.create({
   detailMeta: { fontSize: 11, color: '#6b5a44', marginTop: 3, fontFamily: 'NotoSansKR', includeFontPadding: false },
   detailTags: { fontSize: 10, color: '#7a5c3a', marginTop: 3, fontFamily: 'NotoSansKR', includeFontPadding: false },
   detailMemo: { fontSize: 10, color: '#8a7a60', marginTop: 4, fontFamily: 'NotoSansKR', includeFontPadding: false },
+  detailImage: { width: '100%', backgroundColor: '#efe7d6', borderColor: '#d8cdb8', overflow: 'hidden' },
   detailClose: { position: 'absolute', top: 6, right: 8, padding: 4 },
   detailCloseText: { fontSize: 14, color: '#8a7558', fontWeight: '700' },
   searchPanel: { position: 'absolute', top: 4, left: 10, right: 10, backgroundColor: '#f6f1e6', borderWidth: 1.5, borderColor: '#d8cdb8', borderRadius: 8, padding: 8, zIndex: 10 },
