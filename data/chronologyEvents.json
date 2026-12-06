@@ -3618,7 +3618,7 @@
     "category": "성경",
     "tags": ["사본"],
     "memo": "기원전 1세기의 것으로, 그리스어 신명기 본문 안에 하느님의 고유한 이름(테트라그람마톤)이 히브리어 글자로 기록되어 있다.",
-    "source": "https://wol.jw.org/ko/wol/d/r8/lp-ko/1200000757"
+    "source": "https://wol.jw.org/ko/wol/d/r8/lp-ko/1200000757#h=21:0-22:377"
   },
   {
     "id": 392,
@@ -7508,5 +7508,16 @@
     "day": 18,
     "category": "조정",
     "source": "https://www.jw.org/ko/뉴스/지역/세계/2026-중앙장로회-보고-제6보/"
+  },
+  {
+    "id": 813,
+    "level": 5,
+    "year": 410,
+    "event": "알렉산드리아 사본(코덱스 A)이 쓰이다",
+    "uncertaintyHours": 8640,
+    "category": "성경",
+    "tags": ["사본"],
+    "memo": "기원 5세기 초엽의 그리스어 언셜(대문자)체 사본으로 773장이 보존되어 있다. 디모데 첫째 3:16의 '그는(OC)' 이문 증거 등으로 가치가 높으며 현재 대영 도서관에 소장되어 있다.",
+    "source": "https://wol.jw.org/ko/wol/d/r8/lp-ko/1988921"
   }
 ]
